@@ -1,5 +1,6 @@
-// Paste into script.google.com (Extensions > Apps Script in a new Google Sheet).
-// Add a second file named "Email" (File > New > HTML) and paste Email.html into it.
+// Paste into your Apps Script project as Code.gs.
+// Add a second file named "Email" (+ > HTML) and paste Email.html into it.
+// Then run setup() once, and deploy: Deploy > Manage deployments > edit > New version.
 const ORGANIZERS = "theuntraditionallosers@gmail.com"; // get a note for every sign-up; guest replies go here
 const HOST = "The Untraditional Losers";
 const FILM = "Misbeehaved";
@@ -9,11 +10,36 @@ const HANDLE = "@theuntraditionallosers";
 const TAB = "Reservations"; // columns: Time | Name | Email | Checked in
 const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
+// Optional: paste a Google Sheet's ID (the long part of its URL between /d/ and /edit) to use
+// an existing sheet. Leave blank and the script creates "Misbeehaved RSVPs" in your Drive.
+const SHEET_ID = "";
+
+function spreadsheet_() {
+  const bound = SpreadsheetApp.getActiveSpreadsheet(); // set only if the script was opened from a Sheet
+  if (bound) return bound;
+  const props = PropertiesService.getScriptProperties();
+  const id = SHEET_ID || props.getProperty("SHEET_ID");
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.create(`${FILM} RSVPs`);
+  props.setProperty("SHEET_ID", ss.getId());
+  return ss;
+}
+
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = spreadsheet_();
   let s = ss.getSheetByName(TAB);
   if (!s) { s = ss.insertSheet(TAB); s.appendRow(["Time","Name","Email","Checked in"]); }
   return s;
+}
+
+// Run this once from the editor (select "setup" > Run). It asks for all permissions
+// the site needs and prints the link to your RSVP spreadsheet.
+function setup() {
+  const s = sheet_();
+  domainAcceptsMail_("gmail.com");
+  MailApp.getRemainingDailyQuota();
+  confirmationEmail_("Test Guest");
+  Logger.log("RSVP sheet: " + s.getParent().getUrl());
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -68,7 +94,7 @@ function doPost(e) {
 
     s.appendRow([new Date(), name, email, ""]);
     SpreadsheetApp.flush();
-    MailApp.sendEmail(ORGANIZERS, `New RSVP: ${name}`, `Name: ${name}\nEmail: ${email}\n\nFull list is in the "${TAB}" sheet. Mark "Checked in" at the door.`);
+    MailApp.sendEmail(ORGANIZERS, `New RSVP: ${name}`, `Name: ${name}\nEmail: ${email}\n\nFull list: ${s.getParent().getUrl()}\nMark "Checked in" at the door.`);
     return json_({ok:true});
   } finally { lock.releaseLock(); }
 }
