@@ -56,6 +56,7 @@ input:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:2p
     <label for="email">Email</label>
     <input id="email" type="email" autocomplete="email" required>
     <div class="err" id="e1" role="alert"></div>
+    <button class="link hide" id="fix" type="button"></button>
     <button class="btn" id="go" type="submit">Reserve my spot</button>
   </form>
 </section>
@@ -82,13 +83,48 @@ const $ = id => document.getElementById(id);
 $("title").textContent = CONFIG.title; $("when").textContent = CONFIG.when; document.title = CONFIG.title + " – RSVP";
 const show = id => ["s1","s3"].forEach(s => $(s).classList.toggle("hide", s !== id));
 
+// Email checks: strict format, common-typo suggestions, and a DNS lookup that the
+// domain actually accepts mail (has MX records). The server repeats the MX check.
+const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+const TYPOS = {
+  "gmial.com":"gmail.com","gmai.com":"gmail.com","gmal.com":"gmail.com","gmail.co":"gmail.com","gmail.con":"gmail.com","gnail.com":"gmail.com","gamil.com":"gmail.com","gmaill.com":"gmail.com",
+  "yaho.com":"yahoo.com","yahoo.co":"yahoo.com","yahoo.con":"yahoo.com","yhoo.com":"yahoo.com",
+  "hotmal.com":"hotmail.com","hotmial.com":"hotmail.com","hotmail.co":"hotmail.com","hotmail.con":"hotmail.com",
+  "outlok.com":"outlook.com","outlook.co":"outlook.com","outlook.con":"outlook.com",
+  "icloud.co":"icloud.com","icoud.com":"icloud.com","iclod.com":"icloud.com","fau.ed":"fau.edu"
+};
+async function domainAcceptsMail(domain){
+  try {
+    const r = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=MX`);
+    const d = await r.json();
+    if (d.Status === 3) return false;                       // domain doesn't exist
+    const mx = (d.Answer || []).filter(a => a.type === 15);
+    return mx.length > 0 && !mx.every(a => /^0 \.?$/.test(a.data)); // "0 ." = refuses mail
+  } catch { return null; }                                  // lookup failed: let the server decide
+}
+
+$("fix").onclick = () => { $("email").value = $("fix").dataset.email; $("fix").classList.add("hide"); $("e1").textContent = ""; $("email").focus(); };
+
 $("f1").onsubmit = async e => {
   e.preventDefault();
-  const name = $("name").value.trim(), email = $("email").value.trim();
+  $("fix").classList.add("hide");
+  const name = $("name").value.trim(), email = $("email").value.trim().toLowerCase();
   if (!name) return $("e1").textContent = "Enter your full name.";
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $("e1").textContent = "Enter a valid email address.";
+  if (!EMAIL_RE.test(email)) return $("e1").textContent = "Enter a valid email address.";
+  const domain = email.split("@")[1];
+  if (TYPOS[domain]) {
+    const fixed = email.split("@")[0] + "@" + TYPOS[domain];
+    $("e1").textContent = `"${domain}" looks like a typo.`;
+    $("fix").dataset.email = fixed; $("fix").textContent = `Use ${fixed} instead`; $("fix").classList.remove("hide");
+    return;
+  }
   $("e1").textContent = "";
-  const go = $("go"); go.disabled = true; go.textContent = "Reserving…";
+  const go = $("go"); go.disabled = true; go.textContent = "Checking email…";
+  if (await domainAcceptsMail(domain) === false) {
+    go.disabled = false; go.textContent = "Reserve my spot";
+    return $("e1").textContent = `We can't deliver email to "${domain}". Check the address and try again.`;
+  }
+  go.textContent = "Reserving…";
   let res;
   if (!CONFIG.ENDPOINT) res = {ok:true};
   else try {
@@ -102,7 +138,7 @@ $("f1").onsubmit = async e => {
     $("again").style.display = CONFIG.ENDPOINT ? "none" : "block";
     show("s3");
   } else {
-    const msgs = {duplicate:"This email already has a reservation. Check your inbox for the confirmation.", network:"Couldn't reach the server. Try again."};
+    const msgs = {bad_email:"We can't deliver email to that address. Check it and try again.", invalid:"Enter your full name and a valid email address.", duplicate:"This email already has a reservation. Check your inbox for the confirmation.", network:"Couldn't reach the server. Try again."};
     $("e1").textContent = msgs[res.error] || "Something went wrong. Try again.";
   }
 };

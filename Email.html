@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>You're confirmed: <?= film ?> premiere</title>
+</head>
+<body style="margin:0;padding:0;background:#ffd21f;">
+<!-- Preheader (shows in the inbox preview line) -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your spot at the <?= film ?> premiere is confirmed. Show this email at the door.</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffd21f;">
+  <tr>
+    <td align="center" style="padding:32px 12px;">
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#0b0b0b;border:3px solid #ffd21f;border-radius:20px;">
+        <tr>
+          <td style="padding:36px 28px 8px;font-family:Arial,Helvetica,sans-serif;">
+            <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#ffd21f;font-weight:bold;">You're on the list</div>
+            <h1 style="margin:10px 0 0;font-family:Impact,'Arial Black',Arial,sans-serif;font-weight:normal;font-size:40px;line-height:1.05;color:#ffffff;"><?= film ?> Premiere</h1>
+            <p style="margin:18px 0 0;font-size:16px;line-height:1.55;color:#f2f2f2;">
+              Hi <?= first ?>, you're confirmed. Your name is on the guest list and we're holding a spot for you. We can't wait to see you there!
+            </p>
+          </td>
+        </tr>
+
+        <!-- Ticket -->
+        <tr>
+          <td style="padding:24px 28px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border:2px dashed #ffd21f;border-radius:14px;">
+              <tr>
+                <td style="padding:22px 24px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+                  <div style="font-family:Impact,'Arial Black',Arial,sans-serif;font-size:34px;line-height:1;letter-spacing:1px;">ADMIT ONE</div>
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;font-size:15px;line-height:1.5;">
+                    <tr><td style="padding:3px 16px 3px 0;color:#666;width:60px;">Guest</td><td style="padding:3px 0;font-weight:bold;"><?= name ?></td></tr>
+                    <tr><td style="padding:3px 16px 3px 0;color:#666;">When</td><td style="padding:3px 0;font-weight:bold;"><?= dates ?></td></tr>
+                    <tr><td style="padding:3px 16px 3px 0;color:#666;">Where</td><td style="padding:3px 0;font-weight:bold;"><?= venue ?></td></tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- On arrival -->
+        <tr>
+          <td style="padding:0 28px 8px;font-family:Arial,Helvetica,sans-serif;">
+            <div style="font-family:Impact,'Arial Black',Arial,sans-serif;font-size:22px;color:#ffd21f;">On arrival</div>
+            <p style="margin:8px 0 0;font-size:16px;line-height:1.55;color:#f2f2f2;">
+              Show this email at the door and we'll check you in. A screenshot works too.
+            </p>
+            <p style="margin:14px 0 0;font-size:16px;line-height:1.55;color:#f2f2f2;">
+              <strong style="color:#ffffff;">Can't make it?</strong> Just reply to this email so we can give your spot to someone else.
+            </p>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="padding:28px 28px 36px;font-family:Arial,Helvetica,sans-serif;">
+            <div style="border-top:1px solid #333;padding-top:22px;">
+              <p style="margin:0;font-size:15px;color:#ffffff;font-weight:bold;">A premiere hosted by <?= host ?></p>
+              <p style="margin:6px 0 0;font-size:15px;color:#f2f2f2;">Follow along for premiere news and behind-the-scenes buzz:</p>
+              <div style="margin-top:6px;font-family:Impact,'Arial Black',Arial,sans-serif;font-size:20px;color:#ffd21f;"><?= handle ?></div>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+    </td>
+  </tr>
+</table>
+</body>
+</html>
