@@ -25,26 +25,17 @@ p{margin:0 0 14px;color:var(--mute)}
 .meta{color:#ffd21f;font-weight:500;margin-bottom:22px}
 label{display:block;font-weight:500;margin:14px 0 6px;color:#ffffff}
 input{width:100%;padding:14px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:#0b0b0b;font:inherit}
-input:focus,button:focus-visible,.seat:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+input:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
 .btn{width:100%;margin-top:22px;padding:15px;border:0;border-radius:10px;background:#ffd21f;color:#0b0b0b;font:700 1rem 'Sticky Bold',"DM Sans",sans-serif;cursor:pointer}
 .btn:disabled{background:var(--taken);color:#999;cursor:not-allowed}
 .link{background:none;border:0;color:#ffd21f;text-decoration:underline;cursor:pointer;font:inherit;margin-top:14px;padding:0}
 .err{color:#ff8a80;min-height:1.4em;margin:10px 0 0}
 .hide{display:none}
 
-.screen{background:var(--free);color:#0b0b0b;text-align:center;font:400 .85rem 'Bowlby One',Impact,sans-serif;padding:6px;border-radius:50% 50% 8px 8px/30px 30px 8px 8px;margin:6px 8% 22px;box-shadow:0 8px 30px rgba(255,210,31,.3)}
-.map{overflow-x:auto;padding-bottom:6px}
-@media (max-width:380px){.seat{width:24px;height:24px}.row{gap:4px}}
-.row{display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:5px}
-.rl{width:18px;color:var(--mute);font-size:.8rem;text-align:center}
-.aisle{width:14px}
-.seat{width:27px;height:27px;border-radius:7px 7px 4px 4px;border:0;background:var(--free);color:#0b0b0b;font-size:.65rem;font-weight:700;cursor:pointer;padding:0}
-.seat[disabled]{background:var(--taken);color:transparent;cursor:not-allowed}
-.key{display:flex;gap:16px;justify-content:center;color:var(--mute);font-size:.85rem;margin:16px 0}
-.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 
-.ticket{border:1.5px dashed var(--mute);border-radius:14px;padding:22px;margin:20px 0;background:var(--panel)}
-.ticket b{display:block;font:400 3rem/1 'Bowlby One',Impact,sans-serif;color:var(--free)}
+.ticket{color:#0b0b0b;font-weight:700;border:1.5px dashed var(--mute);border-radius:14px;padding:22px;margin:20px 0;background:var(--panel)}
+.ticket b{display:block;font:400 2.4rem/1.1 'Bowlby One',Impact,sans-serif;color:#0b0b0b;margin:6px 0}
+.ticket .meta{color:#555}
 
 .host{color:var(--ink);font-weight:700}
 .handle{font:400 1.15rem 'Bowlby One',Impact,sans-serif;color:var(--free);margin:6px 0 20px;word-break:break-all}
@@ -58,34 +49,23 @@ input:focus,button:focus-visible,.seat:focus-visible{outline:3px solid var(--pic
   <div class="meta" id="when"></div>
   <p>Thanks for your interest in Misbeehaved!</p>
   <p class="host">A premiere hosted by The Untraditional Losers</p>  
-  <p>Reserve your seat. It takes about a minute, and your confirmation arrives by email.</p>
+  <p>RSVP below. It takes about a minute, and your confirmation arrives by email.</p>
   <form id="f1" novalidate>
     <label for="name">Full name</label>
     <input id="name" autocomplete="name" required>
     <label for="email">Email</label>
     <input id="email" type="email" autocomplete="email" required>
     <div class="err" id="e1" role="alert"></div>
-    <button class="btn" type="submit">Choose my seat</button>
+    <button class="btn" id="go" type="submit">Reserve my spot</button>
   </form>
-</section>
-
-<section id="s2" class="hide">
-  <h2>Pick your seat</h2>
-  <p id="hi"></p>
-  <div class="screen">SCREEN</div>
-  <div class="map" id="map"></div>
-  <div class="key"><span><i style="background:var(--free)"></i>Open</span><span><i style="background:var(--pick)"></i>Yours</span><span><i style="background:var(--taken)"></i>Taken</span></div>
-  <div class="err" id="e2" role="alert"></div>
-  <button class="btn" id="go" disabled>Select a seat</button>
-  <button class="link" id="back">Edit my details</button>
 </section>
 
 <section id="s3" class="hide">
   <h2>You're on the list.</h2>
   <p id="sent"></p>
-  <div class="ticket"><div id="who"></div><b id="seatno"></b><div id="when2" class="meta" style="margin:8px 0 0"></div></div>
+  <div class="ticket"><div id="who"></div><b>Admit one</b><div id="when2" class="meta" style="margin:8px 0 0"></div></div>
   <button class="btn" id="again" style="display:none">Start another sign-up (demo)</button>
-  <p>Show this screen or your email at the door. Can't make it? Reply to your confirmation email so we can free your seat.</p>
+  <p>Show this screen or your email at the door. Can't make it? Reply to your confirmation email so we can free your spot.</p>
   <p>Follow along for premiere news and behind-the-scenes buzz:</p>
   <div class="handle">@theuntraditionallosers</div>
 </section>
@@ -95,70 +75,35 @@ input:focus,button:focus-visible,.seat:focus-visible{outline:3px solid var(--pic
 const CONFIG = {
   title: "Misbeehaved Premiere",
   when: "January 14th and 15th · FAU Theater #2",
-  ENDPOINT: "",
-  rows: "ABCDEFGH", perRow: 10, aisleAfter: 5
+  ENDPOINT: "https://script.google.com/macros/s/AKfycbzpinDkFLMUf_mGOrZPQdTP1iAH22OgF_5BsdXtVsCwQevCUwwfGKzv-x8cSSHey77Crw/exec"
 };
 const $ = id => document.getElementById(id);
 
 $("title").textContent = CONFIG.title; $("when").textContent = CONFIG.when; document.title = CONFIG.title + " – RSVP";
-const show = id => ["s1","s2","s3"].forEach(s => $(s).classList.toggle("hide", s !== id));
-
-let taken = new Set(), pick = null, me = {};
-
-async function loadTaken(){
-  if (!CONFIG.ENDPOINT) { if(!taken.size) taken = new Set(["D4","D5","E4","E5","B2","F8"]); return; }
-  try { const r = await fetch(CONFIG.ENDPOINT + "?action=seats"); taken = new Set((await r.json()).taken); }
-  catch { $("e2").textContent = "Couldn't load the seat map. Check your connection and try again."; }
-}
-
-function draw(){
-  const m = $("map"); m.innerHTML = "";
-  for (const r of CONFIG.rows) {
-    const row = document.createElement("div"); row.className = "row";
-    row.innerHTML = `<span class="rl">${r}</span>`;
-    for (let n = 1; n <= CONFIG.perRow; n++) {
-      const id = r + n, b = document.createElement("button");
-      b.className = "seat" + (id === pick ? " pick" : ""); b.textContent = n; b.type = "button";
-      b.setAttribute("aria-label", `Seat ${id}` + (taken.has(id) ? ", taken" : ""));
-      b.disabled = taken.has(id);
-      b.onclick = () => { pick = id; $("go").disabled = false; $("go").textContent = "Reserve seat " + id; draw(); };
-      row.appendChild(b);
-      if (n === CONFIG.aisleAfter) { const a = document.createElement("span"); a.className = "aisle"; row.appendChild(a); }
-    }
-    m.appendChild(row);
-  }
-}
+const show = id => ["s1","s3"].forEach(s => $(s).classList.toggle("hide", s !== id));
 
 $("f1").onsubmit = async e => {
   e.preventDefault();
   const name = $("name").value.trim(), email = $("email").value.trim();
   if (!name) return $("e1").textContent = "Enter your full name.";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $("e1").textContent = "Enter a valid email address.";
-  $("e1").textContent = ""; me = {name, email};
-  $("hi").textContent = `${name.split(" ")[0]}, tap an open seat. It's held for you as soon as you confirm.`;
-  await loadTaken(); pick = null; $("go").disabled = true; $("go").textContent = "Select a seat"; draw(); show("s2");
-};
-$("back").onclick = () => show("s1");
-
-$("go").onclick = async () => {
-  $("go").disabled = true; $("go").textContent = "Reserving…"; $("e2").textContent = "";
+  $("e1").textContent = "";
+  const go = $("go"); go.disabled = true; go.textContent = "Reserving…";
   let res;
   if (!CONFIG.ENDPOINT) res = {ok:true};
   else try {
-    const r = await fetch(CONFIG.ENDPOINT, {method:"POST", body: JSON.stringify({...me, seat: pick})});
+    const r = await fetch(CONFIG.ENDPOINT, {method:"POST", body: JSON.stringify({name, email})});
     res = await r.json();
   } catch { res = {ok:false, error:"network"}; }
+  go.disabled = false; go.textContent = "Reserve my spot";
   if (res.ok) {
-    taken.add(pick);
-    $("who").textContent = me.name; $("seatno").textContent = "Seat " + pick; $("when2").textContent = CONFIG.title + " · " + CONFIG.when;
-    $("sent").textContent = CONFIG.ENDPOINT ? `We sent your confirmation to ${me.email}.` : "Demo mode: no email sent. Connect the backend to send confirmations.";
+    $("who").textContent = name; $("when2").textContent = CONFIG.title + " · " + CONFIG.when;
+    $("sent").textContent = CONFIG.ENDPOINT ? `We sent your confirmation to ${email}.` : "Demo mode: no email sent. Connect the backend to send confirmations.";
     $("again").style.display = CONFIG.ENDPOINT ? "none" : "block";
     show("s3");
   } else {
-    const msgs = {taken:`Seat ${pick} was just taken. Pick another seat.`, duplicate:"This email already has a reservation. Check your inbox for the confirmation.", network:"Couldn't reach the server. Try again."};
-    $("e2").textContent = msgs[res.error] || "Something went wrong. Try again.";
-    if (res.error === "duplicate") { $("go").textContent = "Reserve seat " + pick; $("go").disabled = false; return; }
-    pick = null; await loadTaken(); $("go").textContent = "Select a seat"; draw();
+    const msgs = {duplicate:"This email already has a reservation. Check your inbox for the confirmation.", network:"Couldn't reach the server. Try again."};
+    $("e1").textContent = msgs[res.error] || "Something went wrong. Try again.";
   }
 };
 
