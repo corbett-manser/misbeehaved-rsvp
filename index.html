@@ -34,7 +34,7 @@ input:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:2p
 
 
 .ticket{color:#0b0b0b;font-weight:700;border:1.5px dashed var(--mute);border-radius:14px;padding:22px;margin:20px 0;background:var(--panel)}
-.ticket b{display:block;font:400 2.4rem/1.1 'Bowlby One',Impact,sans-serif;color:#0b0b0b;margin:6px 0}
+.ticket b{display:block;font:400 2.4rem/1.1 'Bowlby One',Impact,sans-serif;color:#0b0b0b;margin:6px 0;overflow-wrap:anywhere}
 .ticket .meta{color:#555}
 
 .host{color:var(--ink);font-weight:700}
@@ -64,7 +64,7 @@ input:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:2p
 <section id="s3" class="hide">
   <h2>You're on the list.</h2>
   <p id="sent"></p>
-  <div class="ticket"><div id="who"></div><b>Admit one</b><div id="when2" class="meta" style="margin:8px 0 0"></div></div>
+  <div class="ticket"><b id="who"></b><div id="when2" class="meta" style="margin:8px 0 0"></div></div>
   <button class="btn" id="again" style="display:none">Start another sign-up (demo)</button>
   <p>Show this screen or your email at the door. Can't make it? Reply to your confirmation email so we can free your spot.</p>
   <p>Follow along for premiere news and behind-the-scenes buzz:</p>
@@ -134,7 +134,7 @@ $("f1").onsubmit = async e => {
   go.disabled = false; go.textContent = "Reserve my spot";
   if (res.ok) {
     $("who").textContent = name; $("when2").textContent = CONFIG.title + " · " + CONFIG.when;
-    $("sent").textContent = CONFIG.ENDPOINT ? `We sent your confirmation to ${email}.` : "Demo mode: no email sent. Connect the backend to send confirmations.";
+    $("sent").textContent = CONFIG.ENDPOINT ? `We sent your confirmation to ${email}. Don't see it in a few minutes? Check your spam or promotions folder and mark it "Not spam".` : "Demo mode: no email sent. Connect the backend to send confirmations.";
     $("again").style.display = CONFIG.ENDPOINT ? "none" : "block";
     show("s3");
   } else {

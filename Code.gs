@@ -28,14 +28,46 @@ function spreadsheet_() {
 function sheet_() {
   const ss = spreadsheet_();
   let s = ss.getSheetByName(TAB);
-  if (!s) { s = ss.insertSheet(TAB); s.appendRow(["Time","Name","Email","Checked in"]); }
+  if (!s) { s = ss.insertSheet(TAB); format_(s); }
   return s;
 }
 
+function guestCount_(s) {
+  const last = s.getLastRow();
+  if (last < 2) return 0;
+  const names = s.getRange(2, 2, last - 1, 1).getValues();
+  let n = names.length;
+  while (n > 0 && names[n - 1][0] === "") n--;
+  return n;
+}
+
+// Guest list layout: A Time | B Name | C Email | D Checked in (checkbox), plus a live
+// headcount in F1:G3. Safe to re-run; setup() calls it on an existing sheet.
+function format_(s) {
+  s.getRange("A1:D1").setValues([["Time","Name","Email","Checked in"]]).setFontWeight("bold").setBackground("#ffd21f");
+  s.setFrozenRows(1);
+  s.getRange("A2:A").setNumberFormat("mmm d, h:mm am/pm");
+  s.getRange("F1:G3").setValues([
+    ["RSVPs", '=COUNTA(B2:B)'],
+    ["Checked in", '=COUNTIF(D2:D,TRUE)'],
+    ["Not here yet", '=G1-G2']
+  ]);
+  s.getRange("F1:F3").setFontWeight("bold");
+  s.setColumnWidth(1, 140); s.setColumnWidth(2, 200); s.setColumnWidth(3, 260); s.setColumnWidth(4, 100); s.setColumnWidth(6, 110);
+  const n = guestCount_(s);
+  if (n > 0) s.getRange(2, 4, n, 1).insertCheckboxes();
+  // Unchecked guests stand out in light yellow so the door team can spot who's missing.
+  s.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($B2<>"",$D2<>TRUE)')
+      .setBackground("#fff6cc").setRanges([s.getRange("A2:D")]).build()
+  ]);
+}
+
 // Run this once from the editor (select "setup" > Run). It asks for all permissions
-// the site needs and prints the link to your RSVP spreadsheet.
+// the site needs, formats the guest list, and prints the link to your RSVP spreadsheet.
 function setup() {
   const s = sheet_();
+  format_(s);
   domainAcceptsMail_("gmail.com");
   MailApp.getRemainingDailyQuota();
   confirmationEmail_("Test Guest");
@@ -62,7 +94,7 @@ function confirmationEmail_(name) {
   const html = t.evaluate().getContent();
   const text =
     `Hi ${name},\n\nYou're confirmed for the ${FILM} premiere. Your name is on the guest list.\n\n` +
-    `ADMIT ONE\nGuest: ${name}\nWhen: ${DATES}\nWhere: ${VENUE}\n\n` +
+    `Guest: ${name}\nWhen: ${DATES}\nWhere: ${VENUE}\n\n` +
     `On arrival: show this email at the door and we'll check you in.\n` +
     `Can't make it? Reply to this email so we can give your spot to someone else.\n\n` +
     `Hosted by ${HOST}\nFollow us: ${HANDLE}\n`;
@@ -86,15 +118,20 @@ function doPost(e) {
 
     // Send first: if Gmail refuses the address, nothing is saved.
     const msg = confirmationEmail_(name);
+    const opts = {to: email, subject: `Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST};
+    // A Reply-To that differs from the sending account is a spam signal, so only add it when needed.
+    if (Session.getEffectiveUser().getEmail().toLowerCase() !== ORGANIZERS.toLowerCase()) opts.replyTo = ORGANIZERS;
     try {
-      MailApp.sendEmail({to: email, subject: `You're confirmed: ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST, replyTo: ORGANIZERS});
+      MailApp.sendEmail(opts);
     } catch (err) {
       return json_({ok:false,error:"bad_email"});
     }
 
-    s.appendRow([new Date(), name, email, ""]);
+    const row = guestCount_(s) + 2; // next empty row under the names (the headcount in F:G is ignored)
+    s.getRange(row, 1, 1, 4).setValues([[new Date(), name, email, false]]);
+    s.getRange(row, 4).insertCheckboxes();
     SpreadsheetApp.flush();
-    MailApp.sendEmail(ORGANIZERS, `New RSVP: ${name}`, `Name: ${name}\nEmail: ${email}\n\nFull list: ${s.getParent().getUrl()}\nMark "Checked in" at the door.`);
+    MailApp.sendEmail(ORGANIZERS, `New RSVP: ${name}`, `Name: ${name}\nEmail: ${email}\n\nGuest list: ${s.getParent().getUrl()}\nTick "Checked in" at the door.`);
     return json_({ok:true});
   } finally { lock.releaseLock(); }
 }
