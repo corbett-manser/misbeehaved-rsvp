@@ -129,9 +129,9 @@ function handleRsvp_(e) {
 
     // Send first: if Gmail refuses the address, nothing is saved.
     const msg = confirmationEmail_(name);
-    const opts = {to: email, subject: `Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST};
-    // A Reply-To that differs from the sending account is a spam signal, so only add it when needed.
-    if (Session.getEffectiveUser().getEmail().toLowerCase() !== ORGANIZERS.toLowerCase()) opts.replyTo = ORGANIZERS;
+    // Guest replies ("can't make it") go to ORGANIZERS. If the script runs from that same account,
+    // Reply-To simply matches the sender.
+    const opts = {to: email, subject: `Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST, replyTo: ORGANIZERS};
     try {
       MailApp.sendEmail(opts);
     } catch (err) {
