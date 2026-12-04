@@ -1,7 +1,7 @@
 // Paste into your Apps Script project as Code.gs.
 // Add a second file named "Email" (+ > HTML) and paste Email.html into it.
 // Then run setup() once, and deploy: Deploy > Manage deployments > edit > New version.
-const ORGANIZERS = "theuntraditionallosers@gmail.com"; // get a note for every sign-up; guest replies go here
+const ORGANIZERS = "theuntraditionallosers@gmail.com"; // gets a note for every sign-up
 const HOST = "The Untraditional Losers";
 const FILM = "Misbeehaved";
 const DATES = "January 14th and 15th"; // edit me
@@ -95,8 +95,7 @@ function confirmationEmail_(name) {
   const text =
     `Hi ${name},\n\nYou're confirmed for the ${FILM} premiere. Your name is on the guest list.\n\n` +
     `Guest: ${name}\nWhen: ${DATES}\nWhere: ${VENUE}\n\n` +
-    `On arrival: show this email at the door and we'll check you in.\n` +
-    `Can't make it? Reply to this email so we can give your spot to someone else.\n\n` +
+    `On arrival: show this email at the door and we'll check you in.\n\n` +
     `Hosted by ${HOST}\nFollow us: ${HANDLE}\n`;
   return {html, text};
 }
@@ -129,9 +128,7 @@ function handleRsvp_(e) {
 
     // Send first: if Gmail refuses the address, nothing is saved.
     const msg = confirmationEmail_(name);
-    // Guest replies ("can't make it") go to ORGANIZERS. If the script runs from that same account,
-    // Reply-To simply matches the sender.
-    const opts = {to: email, subject: `Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST, replyTo: ORGANIZERS};
+    const opts = {to: email, subject: `Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST};
     try {
       MailApp.sendEmail(opts);
     } catch (err) {
