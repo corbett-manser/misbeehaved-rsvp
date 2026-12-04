@@ -12,7 +12,7 @@ const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9
 
 // Optional: paste a Google Sheet's ID (the long part of its URL between /d/ and /edit) to use
 // an existing sheet. Leave blank and the script creates "Misbeehaved RSVPs" in your Drive.
-const SHEET_ID = "";
+const SHEET_ID = "1Uqsh4_iefpMytlI4LkhFDH6GKp5XhK2uUp3p5EUaalY";
 
 function spreadsheet_() {
   const bound = SpreadsheetApp.getActiveSpreadsheet(); // set only if the script was opened from a Sheet
@@ -105,7 +105,18 @@ function doGet() {
   return json_({ ok: true });
 }
 
+// Any crash is returned to the site as {error:"server", detail} (and logged), instead of
+// Google's HTML error page, which the site can only report as "couldn't reach the server".
 function doPost(e) {
+  try {
+    return handleRsvp_(e);
+  } catch (err) {
+    console.error(err && err.stack || err);
+    return json_({ok:false, error:"server", detail: String(err && err.message || err)});
+  }
+}
+
+function handleRsvp_(e) {
   const d = JSON.parse(e.postData.contents);
   const name = String(d.name||"").trim().slice(0,100), email = String(d.email||"").trim().toLowerCase().slice(0,200);
   if (!name || !EMAIL_RE.test(email)) return json_({ok:false,error:"invalid"});

@@ -139,7 +139,7 @@ $("f1").onsubmit = async e => {
     show("s3");
   } else {
     const msgs = {bad_email:"We can't deliver email to that address. Check it and try again.", invalid:"Enter your full name and a valid email address.", duplicate:"This email already has a reservation. Check your inbox for the confirmation.", network:"Couldn't reach the server. Try again."};
-    $("e1").textContent = msgs[res.error] || "Something went wrong. Try again.";
+    $("e1").textContent = msgs[res.error] || ("Something went wrong. Try again." + (res.detail ? ` (${res.detail})` : ""));
   }
 };
 
