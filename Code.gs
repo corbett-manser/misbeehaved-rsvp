@@ -7,7 +7,8 @@ const FILM = "Misbeehaved";
 const DATES = "January 14th and 15th"; // edit me
 const VENUE = "FAU Theater #2";         // edit me
 const HANDLE = "@theuntraditionallosers";
-const TAB = "Reservations"; // columns: Time | Name | Email | Checked in
+const DAYS = ["January 14th", "January 15th"]; // must match the picker values in index.html
+const TAB = "Reservations"; // columns: Time | Name | Email | Day | Checked in
 const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
 // Optional: paste a Google Sheet's ID (the long part of its URL between /d/ and /edit) to use
@@ -41,25 +42,36 @@ function guestCount_(s) {
   return n;
 }
 
-// Guest list layout: A Time | B Name | C Email | D Checked in (checkbox), plus a live
-// headcount in F1:G3. Safe to re-run; setup() calls it on an existing sheet.
+// Guest list layout: A Time | B Name | C Email | D Day | E Checked in (checkbox), plus a
+// live headcount in G1:H5. Safe to re-run; setup() calls it on an existing sheet.
 function format_(s) {
-  s.getRange("A1:D1").setValues([["Time","Name","Email","Checked in"]]).setFontWeight("bold").setBackground("#ffd21f");
+  // Older sheets had "Checked in" in column D: insert the Day column before it so
+  // existing rows and check-ins shift right intact.
+  if (s.getRange("D1").getValue() === "Checked in") {
+    s.insertColumnBefore(4);
+    s.getRange("D:D").clearDataValidations().clearFormat();
+  }
+  s.getRange("A1:E1").setValues([["Time","Name","Email","Day","Checked in"]]).setFontWeight("bold").setBackground("#ffd21f");
   s.setFrozenRows(1);
   s.getRange("A2:A").setNumberFormat("mmm d, h:mm am/pm");
-  s.getRange("F1:G3").setValues([
+  s.getRange("G1:H5").setValues([
     ["RSVPs", '=COUNTA(B2:B)'],
-    ["Checked in", '=COUNTIF(D2:D,TRUE)'],
-    ["Not here yet", '=G1-G2']
+    [DAYS[0], `=COUNTIF(D2:D,"${DAYS[0]}")`],
+    [DAYS[1], `=COUNTIF(D2:D,"${DAYS[1]}")`],
+    ["Checked in", '=COUNTIF(E2:E,TRUE)'],
+    ["Not here yet", '=H1-H4']
   ]);
-  s.getRange("F1:F3").setFontWeight("bold");
-  s.setColumnWidth(1, 140); s.setColumnWidth(2, 200); s.setColumnWidth(3, 260); s.setColumnWidth(4, 100); s.setColumnWidth(6, 110);
+  s.getRange("G1:G5").setFontWeight("bold");
+  s.setColumnWidth(1, 140); s.setColumnWidth(2, 200); s.setColumnWidth(3, 260); s.setColumnWidth(4, 130); s.setColumnWidth(5, 100); s.setColumnWidth(7, 120);
+  // Day is a dropdown so organizers can change a guest's day by hand.
+  s.getRange("D2:D").setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(DAYS, true).setAllowInvalid(true).build());
   const n = guestCount_(s);
-  if (n > 0) s.getRange(2, 4, n, 1).insertCheckboxes();
+  if (n > 0) s.getRange(2, 5, n, 1).insertCheckboxes();
   // Unchecked guests stand out in light yellow so the door team can spot who's missing.
   s.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($B2<>"",$D2<>TRUE)')
-      .setBackground("#fff6cc").setRanges([s.getRange("A2:D")]).build()
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($B2<>"",$E2<>TRUE)')
+      .setBackground("#fff6cc").setRanges([s.getRange("A2:E")]).build()
   ]);
 }
 
@@ -70,9 +82,26 @@ function setup() {
   format_(s);
   domainAcceptsMail_("gmail.com");
   MailApp.getRemainingDailyQuota();
-  confirmationEmail_("Test Guest");
+  confirmationEmail_("Test Guest", DAYS[0]);
   Logger.log("RSVP sheet: " + s.getParent().getUrl());
 }
+// Run once from the editor (select "resetList" > Run) to wipe the guest list so everyone
+// can RSVP again. The old list is first copied to a "Backup <date>" tab, so nothing is lost.
+function resetList() {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const s = sheet_(), ss = s.getParent(), n = guestCount_(s);
+    if (n === 0) { Logger.log("Guest list is already empty."); return; }
+    const stamp = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), "MMM d h:mm a");
+    s.copyTo(ss).setName(`Backup ${stamp}`);
+    const last = s.getLastRow();
+    s.getRange(2, 1, last - 1, 5).clearContent();
+    s.getRange(2, 5, last - 1, 1).removeCheckboxes();
+    format_(s);
+    Logger.log(`Cleared ${n} RSVPs. Old list saved to the "Backup ${stamp}" tab.`);
+  } finally { lock.releaseLock(); }
+}
+
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 // True if the domain has MX records that accept mail, false if it can't receive mail,
@@ -88,13 +117,14 @@ function domainAcceptsMail_(domain) {
   } catch (err) { return null; }
 }
 
-function confirmationEmail_(name) {
+function confirmationEmail_(name, day) {
+  const when = day || DATES;
   const t = HtmlService.createTemplateFromFile("Email");
-  Object.assign(t, {name, first: name.split(/\s+/)[0], film: FILM, dates: DATES, venue: VENUE, host: HOST, handle: HANDLE});
+  Object.assign(t, {name, first: name.split(/\s+/)[0], film: FILM, dates: when, venue: VENUE, host: HOST, handle: HANDLE});
   const html = t.evaluate().getContent();
   const text =
     `Hi ${name},\n\nYou're confirmed for the ${FILM} premiere. Your name is on the guest list.\n\n` +
-    `Guest: ${name}\nWhen: ${DATES}\nWhere: ${VENUE}\n\n` +
+    `Guest: ${name}\nWhen: ${when}\nWhere: ${VENUE}\n\n` +
     `On arrival: show this email at the door and we'll check you in.\n\n` +
     `Hosted by ${HOST}\nFollow us: ${HANDLE}\n`;
   return {html, text};
@@ -118,7 +148,8 @@ function doPost(e) {
 function handleRsvp_(e) {
   const d = JSON.parse(e.postData.contents);
   const name = String(d.name||"").trim().slice(0,100), email = String(d.email||"").trim().toLowerCase().slice(0,200);
-  if (!name || !EMAIL_RE.test(email)) return json_({ok:false,error:"invalid"});
+  const day = String(d.day||"").trim();
+  if (!name || !EMAIL_RE.test(email) || !DAYS.includes(day)) return json_({ok:false,error:"invalid"});
   if (domainAcceptsMail_(email.split("@")[1]) === false) return json_({ok:false,error:"bad_email"});
 
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -127,7 +158,7 @@ function handleRsvp_(e) {
     if (rows.some(r => String(r[2]).toLowerCase() === email)) return json_({ok:false,error:"duplicate"});
 
     // Send first: if Gmail refuses the address, nothing is saved.
-    const msg = confirmationEmail_(name);
+    const msg = confirmationEmail_(name, day);
     const opts = {to: email, subject: `Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST};
     try {
       MailApp.sendEmail(opts);
@@ -135,11 +166,11 @@ function handleRsvp_(e) {
       return json_({ok:false,error:"bad_email"});
     }
 
-    const row = guestCount_(s) + 2; // next empty row under the names (the headcount in F:G is ignored)
-    s.getRange(row, 1, 1, 4).setValues([[new Date(), name, email, false]]);
-    s.getRange(row, 4).insertCheckboxes();
+    const row = guestCount_(s) + 2; // next empty row under the names (the headcount in G:H is ignored)
+    s.getRange(row, 1, 1, 5).setValues([[new Date(), name, email, day, false]]);
+    s.getRange(row, 5).insertCheckboxes();
     SpreadsheetApp.flush();
-    MailApp.sendEmail(ORGANIZERS, `New RSVP: ${name}`, `Name: ${name}\nEmail: ${email}\n\nGuest list: ${s.getParent().getUrl()}\nTick "Checked in" at the door.`);
+    MailApp.sendEmail(ORGANIZERS, `New RSVP: ${name} (${day})`, `Name: ${name}\nEmail: ${email}\nDay: ${day}\n\nGuest list: ${s.getParent().getUrl()}\nTick "Checked in" at the door.`);
     return json_({ok:true});
   } finally { lock.releaseLock(); }
 }

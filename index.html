@@ -31,6 +31,16 @@ input:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:2p
 .link{background:none;border:0;color:#ffd21f;text-decoration:underline;cursor:pointer;font:inherit;margin-top:14px;padding:0}
 .err{color:#ff8a80;min-height:1.4em;margin:10px 0 0}
 .hide{display:none}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-weight:500;color:#ffffff;margin-bottom:6px;padding:0}
+.days{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.day{position:relative;margin:0}
+.day input{position:absolute;opacity:0;width:1px;height:1px}
+.day span{display:block;text-align:center;padding:14px 8px;border:2px solid var(--line);border-radius:10px;background:transparent;color:#ffd21f;font:400 1.15rem 'Sticky Bold','Bowlby One',Impact,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.day span small{display:block;font:500 .8rem "DM Sans",sans-serif;color:var(--mute)}
+.day input:checked + span{background:#ffd21f;color:#0b0b0b}
+.day input:checked + span small{color:#0b0b0b}
+.day input:focus-visible + span{outline:3px solid var(--pick);outline-offset:2px}
 
 
 .ticket{color:#0b0b0b;font-weight:700;border:1.5px dashed var(--mute);border-radius:14px;padding:22px;margin:20px 0;background:var(--panel)}
@@ -55,6 +65,13 @@ input:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:2p
     <input id="name" autocomplete="name" required>
     <label for="email">Email</label>
     <input id="email" type="email" autocomplete="email" required>
+    <fieldset>
+      <legend>Which day are you coming?</legend>
+      <div class="days">
+        <label class="day"><input type="radio" name="day" value="January 14th"><span>Jan 14<small>Thursday</small></span></label>
+        <label class="day"><input type="radio" name="day" value="January 15th"><span>Jan 15<small>Friday</small></span></label>
+      </div>
+    </fieldset>
     <div class="err" id="e1" role="alert"></div>
     <button class="link hide" id="fix" type="button"></button>
     <button class="btn" id="go" type="submit">Reserve my spot</button>
@@ -75,7 +92,8 @@ input:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:2p
 <script>
 const CONFIG = {
   title: "Misbeehaved Premiere",
-  when: "January 14th and 15th · FAU Theater #2",
+  when: "January 14th and 15th · CU109 · FAU Theater #2",
+  where: "CU109 · FAU Theater #2",
   ENDPOINT: "https://script.google.com/macros/s/AKfycbyi8ZEInunK4t_g_rhnysU9YqGz6VijmSZm9sz4HNbsrOPY9pd1WL8Rt_jbb-7mPah6jA/exec"
 };
 const $ = id => document.getElementById(id);
@@ -111,6 +129,8 @@ $("f1").onsubmit = async e => {
   const name = $("name").value.trim(), email = $("email").value.trim().toLowerCase();
   if (!name) return $("e1").textContent = "Enter your full name.";
   if (!EMAIL_RE.test(email)) return $("e1").textContent = "Enter a valid email address.";
+  const day = ($("f1").querySelector('input[name="day"]:checked') || {}).value;
+  if (!day) return $("e1").textContent = "Pick which day you're coming.";
   const domain = email.split("@")[1];
   if (TYPOS[domain]) {
     const fixed = email.split("@")[0] + "@" + TYPOS[domain];
@@ -128,17 +148,17 @@ $("f1").onsubmit = async e => {
   let res;
   if (!CONFIG.ENDPOINT) res = {ok:true};
   else try {
-    const r = await fetch(CONFIG.ENDPOINT, {method:"POST", body: JSON.stringify({name, email})});
+    const r = await fetch(CONFIG.ENDPOINT, {method:"POST", body: JSON.stringify({name, email, day})});
     res = await r.json();
   } catch { res = {ok:false, error:"network"}; }
   go.disabled = false; go.textContent = "Reserve my spot";
   if (res.ok) {
-    $("who").textContent = name; $("when2").textContent = CONFIG.title + " · " + CONFIG.when;
+    $("who").textContent = name; $("when2").textContent = CONFIG.title + " · " + day + " · " + CONFIG.where;
     $("sent").textContent = CONFIG.ENDPOINT ? `We sent your confirmation to ${email}. Don't see it in a few minutes? Check your spam or promotions folder and mark it "Not spam".` : "Demo mode: no email sent. Connect the backend to send confirmations.";
     $("again").style.display = CONFIG.ENDPOINT ? "none" : "block";
     show("s3");
   } else {
-    const msgs = {bad_email:"We can't deliver email to that address. Check it and try again.", invalid:"Enter your full name and a valid email address.", duplicate:"This email already has a reservation. Check your inbox for the confirmation.", network:"Couldn't reach the server. Try again."};
+    const msgs = {bad_email:"We can't deliver email to that address. Check it and try again.", invalid:"Enter your full name, a valid email address, and the day you're coming.", duplicate:"This email already has a reservation. Check your inbox for the confirmation.", network:"Couldn't reach the server. Try again."};
     $("e1").textContent = msgs[res.error] || ("Something went wrong. Try again." + (res.detail ? ` (${res.detail})` : ""));
   }
 };
