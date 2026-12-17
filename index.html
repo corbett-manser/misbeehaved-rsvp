@@ -48,6 +48,13 @@ legend{font-weight:500;color:#ffffff;margin-bottom:6px;padding:0}
 .ticket .meta{color:#555}
 
 .host{color:var(--ink);font-weight:700}
+.spam{background:#ffd21f;color:#0b0b0b;font-weight:700;font-size:1.1rem;line-height:1.4;border:3px solid #fff;border-radius:12px;padding:14px 16px;margin:0 0 18px;box-shadow:0 0 0 3px #ffd21f}
+.perk{display:inline-block;background:#ffd21f;color:#0b0b0b;font-weight:700;border-radius:999px;padding:6px 14px;margin:0 0 14px}
+.map{margin:0 0 18px}
+.map iframe{display:block;width:100%;height:200px;border:2px solid var(--line);border-radius:12px;background:#222}
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.dirs a{display:block;text-align:center;padding:11px 8px;border:2px solid var(--line);border-radius:10px;color:#ffd21f;font-weight:700;text-decoration:none}
+.dirs a:active{background:#ffd21f;color:#0b0b0b}
 .handle{font:400 1.15rem 'Bowlby One',Impact,sans-serif;color:var(--free);margin:6px 0 20px;word-break:break-all}
 </style>
 </head>
@@ -58,7 +65,12 @@ legend{font-weight:500;color:#ffffff;margin-bottom:6px;padding:0}
   <h1 id="title"></h1>
   <div class="meta" id="when"></div>
   <p>Thanks for your interest in Misbeehaved!</p>
-  <p class="host">A premiere hosted by The Untraditional Losers</p>  
+  <p class="host">A premiere hosted by The Untraditional Losers</p>
+  <p class="perk">Free popcorn and drinks for every guest!</p>
+  <div class="map">
+    <iframe id="mapFrame" title="Map to the premiere" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="dirs"><a data-maps="apple">📍 Apple Maps</a><a data-maps="google">📍 Google Maps</a></div>
+  </div>
   <p>RSVP below. It takes about a minute, and your confirmation arrives by email.</p>
   <form id="f1" novalidate>
     <label for="name">Full name</label>
@@ -81,7 +93,11 @@ legend{font-weight:500;color:#ffffff;margin-bottom:6px;padding:0}
 <section id="s3" class="hide">
   <h2>You're on the list.</h2>
   <p id="sent"></p>
+  <p id="spam" class="spam" role="note">⚠️ Don't see the email in a few minutes? Check your spam or promotions folder and mark it "Not spam".</p>
   <div class="ticket"><b id="who"></b><div id="when2" class="meta" style="margin:8px 0 0"></div></div>
+  <p class="perk">Free popcorn and drinks for every guest!</p>
+  <p style="margin:0 0 4px;color:#fff;font-weight:500">Get directions</p>
+  <div class="dirs" style="margin-bottom:18px"><a data-maps="apple">📍 Apple Maps</a><a data-maps="google">📍 Google Maps</a></div>
   <button class="btn" id="again" style="display:none">Start another sign-up (demo)</button>
   <p>Show this screen or your email at the door.</p>
   <p>Follow along for premiere news and behind-the-scenes buzz:</p>
@@ -94,11 +110,33 @@ const CONFIG = {
   title: "Misbeehaved Premiere",
   when: "January 14th and 15th · CU109 · FAU Theater #2",
   where: "CU109 · FAU Theater #2",
+  time: "7:15 PM",
+  // PLACEHOLDER: the map pin. Put the exact address or place name here, the same text you'd
+  // type into Google Maps (e.g. "777 Glades Rd, Boca Raton, FL 33431"). Keep it the same as
+  // MAP_LOCATION in Code.gs so the email's directions link matches.
+  mapLocation: "Florida Atlantic University, Boca Raton, FL",
   ENDPOINT: "https://script.google.com/macros/s/AKfycbyi8ZEInunK4t_g_rhnysU9YqGz6VijmSZm9sz4HNbsrOPY9pd1WL8Rt_jbb-7mPah6jA/exec"
 };
 const $ = id => document.getElementById(id);
 
 $("title").textContent = CONFIG.title; $("when").textContent = CONFIG.when; document.title = CONFIG.title + " – RSVP";
+const mapQ = encodeURIComponent(CONFIG.mapLocation);
+$("mapFrame").src = `https://maps.google.com/maps?q=${mapQ}&z=16&output=embed`;
+// Directions buttons. On iPhone, maps.apple.com opens Apple Maps and the Google link opens the
+// Google Maps app if it's installed. Android has no Apple Maps, so that button becomes
+// "Other maps app": a geo: link that lets the phone ask which installed app to use (Waze, etc.).
+const MAPS = {
+  apple: `https://maps.apple.com/?daddr=${mapQ}`,
+  google: `https://www.google.com/maps/dir/?api=1&destination=${mapQ}`
+};
+const isAndroid = /Android/i.test(navigator.userAgent);
+document.querySelectorAll("a[data-maps]").forEach(a => {
+  if (a.dataset.maps === "apple" && isAndroid) {
+    a.href = `geo:0,0?q=${mapQ}`; a.textContent = "📍 Other maps app";
+  } else {
+    a.href = MAPS[a.dataset.maps]; a.target = "_blank"; a.rel = "noopener";
+  }
+});
 const show = id => ["s1","s3"].forEach(s => $(s).classList.toggle("hide", s !== id));
 
 // Email checks: strict format, common-typo suggestions, and a DNS lookup that the
@@ -153,8 +191,9 @@ $("f1").onsubmit = async e => {
   } catch { res = {ok:false, error:"network"}; }
   go.disabled = false; go.textContent = "Reserve my spot";
   if (res.ok) {
-    $("who").textContent = name; $("when2").textContent = CONFIG.title + " · " + day + " · " + CONFIG.where;
-    $("sent").textContent = CONFIG.ENDPOINT ? `We sent your confirmation to ${email}. Don't see it in a few minutes? Check your spam or promotions folder and mark it "Not spam".` : "Demo mode: no email sent. Connect the backend to send confirmations.";
+    $("who").textContent = name; $("when2").textContent = CONFIG.title + " · " + day + ", " + CONFIG.time + " · " + CONFIG.where;
+    $("sent").textContent = CONFIG.ENDPOINT ? `We sent your confirmation to ${email}.` : "Demo mode: no email sent. Connect the backend to send confirmations.";
+    $("spam").classList.toggle("hide", !CONFIG.ENDPOINT);
     $("again").style.display = CONFIG.ENDPOINT ? "none" : "block";
     show("s3");
   } else {

@@ -5,7 +5,14 @@ const ORGANIZERS = "theuntraditionallosers@gmail.com"; // gets a note for every 
 const HOST = "The Untraditional Losers";
 const FILM = "Misbeehaved";
 const DATES = "January 14th and 15th"; // edit me
-const VENUE = "FAU Theater #2";         // edit me
+const VENUE = "CU109 · FAU Theater #2"; // edit me
+const TIME = "7:15 PM";
+// PLACEHOLDER: the map pin for the email's directions link. Use the exact address or place
+// name you'd type into Google Maps, and keep it the same as mapLocation in index.html.
+const MAP_LOCATION = "Florida Atlantic University, Boca Raton, FL";
+const APPLE_MAPS_URL = "https://maps.apple.com/?daddr=" + encodeURIComponent(MAP_LOCATION);
+const GOOGLE_MAPS_URL = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(MAP_LOCATION);
+const PERKS = "Free popcorn and drinks for every guest!";
 const HANDLE = "@theuntraditionallosers";
 const DAYS = ["January 14th", "January 15th"]; // must match the picker values in index.html
 const TAB = "Reservations"; // columns: Time | Name | Email | Day | Checked in
@@ -118,13 +125,13 @@ function domainAcceptsMail_(domain) {
 }
 
 function confirmationEmail_(name, day) {
-  const when = day || DATES;
+  const when = `${day || DATES}, ${TIME}`;
   const t = HtmlService.createTemplateFromFile("Email");
-  Object.assign(t, {name, first: name.split(/\s+/)[0], film: FILM, dates: when, venue: VENUE, host: HOST, handle: HANDLE});
+  Object.assign(t, {name, first: name.split(/\s+/)[0], film: FILM, dates: when, venue: VENUE, appleMaps: APPLE_MAPS_URL, googleMaps: GOOGLE_MAPS_URL, perks: PERKS, host: HOST, handle: HANDLE});
   const html = t.evaluate().getContent();
   const text =
     `Hi ${name},\n\nYou're confirmed for the ${FILM} premiere. Your name is on the guest list.\n\n` +
-    `Guest: ${name}\nWhen: ${when}\nWhere: ${VENUE}\n\n` +
+    `Guest: ${name}\nWhen: ${when}\nWhere: ${VENUE}\nDirections (Apple Maps): ${APPLE_MAPS_URL}\nDirections (Google Maps): ${GOOGLE_MAPS_URL}\n${PERKS}\n\n` +
     `On arrival: show this email at the door and we'll check you in.\n\n` +
     `Hosted by ${HOST}\nFollow us: ${HANDLE}\n`;
   return {html, text};
