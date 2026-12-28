@@ -92,6 +92,21 @@ function setup() {
   Logger.log("Map image in email: " + (test.inlineImages ? "yes" : "NO (check the address in MAP_LOCATION)"));
   Logger.log("RSVP sheet: " + s.getParent().getUrl());
 }
+
+// Run from the editor (select "sendTestEmail" > Run) to get the guest confirmation email
+// at the ORGANIZERS address, built from the code saved in the editor right now. Nothing is
+// added to the guest list. The log says whether the email template has the map section.
+function sendTestEmail() {
+  const msg = confirmationEmail_("Test Guest", DAYS[0]);
+  const templateHasMap = msg.html.indexOf("Apple Maps") !== -1;
+  Logger.log("Email template has the address + map buttons: " + (templateHasMap ? "yes" : "NO (paste the new Email.html into the Email file)"));
+  Logger.log("Map picture made: " + (msg.inlineImages ? "yes" : "NO (see the error above, or check MAP_LOCATION)"));
+  const opts = {to: ORGANIZERS, subject: `[TEST] Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST};
+  if (msg.inlineImages) opts.inlineImages = msg.inlineImages;
+  MailApp.sendEmail(opts);
+  Logger.log("Test email sent to " + ORGANIZERS);
+}
+
 // Run once from the editor (select "resetList" > Run) to wipe the guest list so everyone
 // can RSVP again. The old list is first copied to a "Backup <date>" tab, so nothing is lost.
 function resetList() {
@@ -160,8 +175,12 @@ function confirmationEmail_(name, day) {
   return {html, text, inlineImages: map ? {map} : null};
 }
 
+// Bump this whenever you change the code. Open the web app URL (the ENDPOINT in index.html)
+// in a browser: if it doesn't show this version, the live site is still on an older deployment.
+const CODE_VERSION = "email-map-2";
+
 function doGet() {
-  return json_({ ok: true });
+  return json_({ ok: true, version: CODE_VERSION });
 }
 
 // Any crash is returned to the site as {error:"server", detail} (and logged), instead of
