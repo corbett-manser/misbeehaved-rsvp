@@ -7,9 +7,8 @@ const FILM = "Misbeehaved";
 const DATES = "January 14th and 15th"; // edit me
 const VENUE = "CU109 · FAU Theater #2"; // edit me
 const TIME = "7:15 PM";
-// PLACEHOLDER: the map pin for the email's directions link. Use the exact address or place
-// name you'd type into Google Maps, and keep it the same as mapLocation in index.html.
-const MAP_LOCATION = "Florida Atlantic University, Boca Raton, FL";
+// The map pin for the email's directions links. Keep it the same as mapLocation in index.html.
+const MAP_LOCATION = "1844-1856 Brevard Ct, Boca Raton, FL 33431";
 const APPLE_MAPS_URL = "https://maps.apple.com/?daddr=" + encodeURIComponent(MAP_LOCATION);
 const GOOGLE_MAPS_URL = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(MAP_LOCATION);
 const PERKS = "Free popcorn and drinks for every guest!";
