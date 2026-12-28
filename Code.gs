@@ -88,7 +88,8 @@ function setup() {
   format_(s);
   domainAcceptsMail_("gmail.com");
   MailApp.getRemainingDailyQuota();
-  confirmationEmail_("Test Guest", DAYS[0]);
+  const test = confirmationEmail_("Test Guest", DAYS[0]);
+  Logger.log("Map image in email: " + (test.inlineImages ? "yes" : "NO (check the address in MAP_LOCATION)"));
   Logger.log("RSVP sheet: " + s.getParent().getUrl());
 }
 // Run once from the editor (select "resetList" > Run) to wipe the guest list so everyone
@@ -123,17 +124,40 @@ function domainAcceptsMail_(domain) {
   } catch (err) { return null; }
 }
 
+// A map picture with a pin on MAP_LOCATION, made by Apps Script's built-in Maps service
+// (no API key needed) and embedded in the email. It's cached for 6 hours so each RSVP
+// doesn't make a new one. Returns null if it can't be made; the email then goes out without it.
+function mapImage_() {
+  const cache = CacheService.getScriptCache(), key = "map:" + MAP_LOCATION;
+  try {
+    const hit = cache.get(key);
+    if (hit) return Utilities.newBlob(Utilities.base64Decode(hit), "image/jpeg", "map.jpg");
+    const blob = Maps.newStaticMap()
+      .setSize(560, 280).setZoom(16).setFormat(Maps.StaticMap.Format.JPG)
+      .addMarker(MAP_LOCATION)
+      .getBlob().setName("map.jpg");
+    try { cache.put(key, Utilities.base64Encode(blob.getBytes()), 21600); } catch (err) {} // too big to cache: fine
+    return blob;
+  } catch (err) {
+    console.error("Map image failed: " + err);
+    return null;
+  }
+}
+
 function confirmationEmail_(name, day) {
   const when = `${day || DATES}, ${TIME}`;
+  const map = mapImage_();
   const t = HtmlService.createTemplateFromFile("Email");
-  Object.assign(t, {name, first: name.split(/\s+/)[0], film: FILM, dates: when, venue: VENUE, appleMaps: APPLE_MAPS_URL, googleMaps: GOOGLE_MAPS_URL, perks: PERKS, host: HOST, handle: HANDLE});
+  Object.assign(t, {name, first: name.split(/\s+/)[0], film: FILM, dates: when, venue: VENUE, address: MAP_LOCATION,
+    hasMap: !!map, appleMaps: APPLE_MAPS_URL, googleMaps: GOOGLE_MAPS_URL, perks: PERKS, host: HOST, handle: HANDLE});
   const html = t.evaluate().getContent();
   const text =
     `Hi ${name},\n\nYou're confirmed for the ${FILM} premiere. Your name is on the guest list.\n\n` +
-    `Guest: ${name}\nWhen: ${when}\nWhere: ${VENUE}\nDirections (Apple Maps): ${APPLE_MAPS_URL}\nDirections (Google Maps): ${GOOGLE_MAPS_URL}\n${PERKS}\n\n` +
+    `Guest: ${name}\nWhen: ${when}\nWhere: ${VENUE}\nAddress: ${MAP_LOCATION}\n` +
+    `Directions (Apple Maps): ${APPLE_MAPS_URL}\nDirections (Google Maps): ${GOOGLE_MAPS_URL}\n${PERKS}\n\n` +
     `On arrival: show this email at the door and we'll check you in.\n\n` +
     `Hosted by ${HOST}\nFollow us: ${HANDLE}\n`;
-  return {html, text};
+  return {html, text, inlineImages: map ? {map} : null};
 }
 
 function doGet() {
@@ -166,6 +190,7 @@ function handleRsvp_(e) {
     // Send first: if Gmail refuses the address, nothing is saved.
     const msg = confirmationEmail_(name, day);
     const opts = {to: email, subject: `Your RSVP for the ${FILM} premiere`, body: msg.text, htmlBody: msg.html, name: HOST};
+    if (msg.inlineImages) opts.inlineImages = msg.inlineImages;
     try {
       MailApp.sendEmail(opts);
     } catch (err) {
